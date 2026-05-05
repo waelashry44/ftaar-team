@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فطار الفريق 🍳</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#f59e0b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="فطار الفريق">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23f59e0b'/><text y='.9em' x='50' text-anchor='middle' font-size='65'>🍳</text></svg>">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'tajawal': ['Tajawal', 'sans-serif'] },
+                    colors: {
+                        breakfast: {
+                            50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a',
+                            300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b',
+                            600: '#d97706', 700: '#b45309', 800: '#92400e',
+                            900: '#78350f',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { font-family: 'Tajawal', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .pulse-dot { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .glass { background: rgba(255,255,255,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .invoice-preview { max-height: 400px; object-fit: contain; }
+        input:focus, textarea:focus { outline: none; }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #fbbf24; border-radius: 3px; }
+
+        /* Dark Mode */
+        .dark body { background: linear-gradient(135deg, #1c1008, #1a0f05, #0f0a02) !important; }
+        .dark .glass { background: rgba(40,25,8,0.85) !important; border-color: rgba(245,158,11,0.15) !important; }
+        .dark input, .dark textarea { background: rgba(40,25,8,0.8) !important; border-color: rgba(245,158,11,0.25) !important; color: #fde68a !important; }
+        .dark input::placeholder, .dark textarea::placeholder { color: rgba(251,191,36,0.3) !important; }
+        .dark .text-breakfast-900 { color: #fde68a !important; }
+        .dark .text-breakfast-800 { color: #fcd34d !important; }
+        .dark .text-breakfast-700 { color: #fbbf24 !important; }
+        .dark .text-breakfast-600 { color: #f59e0b !important; }
+        .dark .border-breakfast-200 { border-color: rgba(245,158,11,0.2) !important; }
+        .dark .bg-white\/70, .dark .bg-white\/80 { background: rgba(40,25,8,0.6) !important; }
+        .dark .bg-white { background: rgba(30,18,6,0.9) !important; }
+        .dark header { background: linear-gradient(to left, #78350f, #92400e) !important; }
+        .dark .bg-green-50, .dark .from-green-50, .dark .to-emerald-50 { background: rgba(5,30,15,0.7) !important; }
+        .dark .text-green-800 { color: #6ee7b7 !important; }
+        .dark .text-green-700 { color: #34d399 !important; }
+        .dark .border-green-200 { border-color: rgba(16,185,129,0.2) !important; }
+        .dark .bg-amber-50 { background: rgba(40,25,8,0.5) !important; }
+        /* Amount badge */
+        .amount-badge { display:inline-block; background:#dcfce7; color:#166534; font-weight:700; font-size:0.75rem; padding:2px 8px; border-radius:999px; margin-top:3px; }
+        .dark .amount-badge { background:rgba(16,185,129,0.15); color:#6ee7b7; }
+        /* OCR tab */
+        .tab-btn-on { background:white; box-shadow:0 1px 4px rgba(0,0,0,.1); color:#92400e; }
+        .tab-btn-off { color:#fbbf24; }
+        .dark .tab-btn-on { background:rgba(40,25,8,0.9); color:#fcd34d; }
+        /* WhatsApp btn */
+        .btn-wa { background:#25d366 !important; }
+        .btn-wa:hover { background:#1ebe5a !important; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-breakfast-50 via-orange-50 to-amber-100 min-h-screen font-tajawal">
+
+    <!-- ===================== CONFIG BANNER (shows when not configured) ===================== -->
+    <div id="configBanner" class="hidden bg-red-500 text-white text-center py-3 px-4 text-sm font-bold space-y-1">
+        <p>⚠️ مش متصل — الرابط ناقص أو غلط</p>
+        <p class="text-red-100 text-xs font-normal">اطلب من المسؤول يرسل لك <strong>رابط المشاركة</strong> من جديد، أو
+            <button onclick="openSetup()" class="underline hover:text-white mx-1">اضبط الإعداد يدوياً</button>
+        </p>
+    </div>
+
+    <!-- ===================== HEADER ===================== -->
+    <header class="bg-gradient-to-l from-breakfast-600 to-breakfast-500 shadow-lg">
+        <div class="max-w-4xl mx-auto px-4 py-5 flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-extrabold text-white flex items-center gap-2">
+                    🍳 فطار الفريق
+                </h1>
+                <p class="text-breakfast-100 text-sm mt-1" id="todayDate"></p>
+            </div>
+            <div class="flex items-center gap-3">
+                <div id="connectionStatus" class="flex items-center gap-1.5 text-xs text-breakfast-100">
+                    <span class="w-2 h-2 rounded-full bg-red-400 pulse-dot" id="statusDot"></span>
+                    <span id="statusText">غير متصل</span>
+                </div>
+                <button id="shareLinkBtn" onclick="copyShareLink()" class="hidden text-breakfast-100 hover:text-white text-sm border border-breakfast-300/40 rounded-lg px-3 py-1.5 hover:bg-breakfast-700/30 transition">
+                    🔗 رابط المشاركة
+                </button>
+                <button onclick="showPreviousSessions()" class="text-breakfast-100 hover:text-white text-sm border border-breakfast-300/40 rounded-lg px-3 py-1.5 hover:bg-breakfast-700/30 transition">
+                    📅 جلسات سابقة
+                </button>
+                <button onclick="toggleDarkMode()" id="darkBtn" class="text-breakfast-100 hover:text-white text-sm border border-breakfast-300/40 rounded-lg px-3 py-1.5 hover:bg-breakfast-700/30 transition" title="وضع الليل">🌙</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================== MAIN CONTENT ===================== -->
+    <main class="max-w-4xl mx-auto px-4 py-6 space-y-6">
+
+        <!-- ORDER FORM -->
+        <section class="glass rounded-2xl shadow-md p-5 border border-white/60">
+            <h2 class="text-lg font-bold text-breakfast-800 mb-4 flex items-center gap-2">
+                ✏️ أضف طلبك
+            </h2>
+            <form id="orderForm" onsubmit="return handleAddOrder(event)" class="space-y-3">
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input
+                        type="text" id="nameInput"
+                        placeholder="اسمك..."
+                        required
+                        class="flex-1 bg-white/70 border border-breakfast-200 rounded-xl px-4 py-3 text-breakfast-900 placeholder-breakfast-300 focus:border-breakfast-400 focus:ring-2 focus:ring-breakfast-200 transition"
+                    >
+                    <input
+                        type="text" id="orderInput"
+                        placeholder="طلبك (مثال: فول + تميس + شاي)..."
+                        required
+                        class="flex-[2] bg-white/70 border border-breakfast-200 rounded-xl px-4 py-3 text-breakfast-900 placeholder-breakfast-300 focus:border-breakfast-400 focus:ring-2 focus:ring-breakfast-200 transition"
+                    >
+                </div>
+                <button type="submit" id="submitBtn"
+                    class="w-full sm:w-auto bg-breakfast-500 hover:bg-breakfast-600 text-white font-bold py-3 px-8 rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95">
+                    إضافة الطلب ➕
+                </button>
+            </form>
+        </section>
+
+        <!-- ORDERS LIST -->
+        <section class="glass rounded-2xl shadow-md p-5 border border-white/60">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold text-breakfast-800 flex items-center gap-2">
+                    📋 طلبات اليوم
+                </h2>
+                <span id="orderCount" class="bg-breakfast-100 text-breakfast-700 text-sm font-bold px-3 py-1 rounded-full">
+                    0 طلبات
+                </span>
+            </div>
+            <div id="ordersContainer" class="space-y-3">
+                <div class="text-center text-breakfast-400 py-8">
+                    <p class="text-4xl mb-2">🥱</p>
+                    <p>ما في طلبات لسه... كن أول واحد!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- INVOICE SECTION -->
+        <section class="glass rounded-2xl shadow-md p-5 border border-white/60">
+            <h2 class="text-lg font-bold text-breakfast-800 mb-3 flex items-center gap-2">
+                🧾 الفاتورة
+                <span id="invoiceSourceBadge" class="hidden text-xs font-normal bg-green-100 text-green-700 px-2 py-0.5 rounded-full"></span>
+            </h2>
+
+            <div class="space-y-4">
+                <!-- SMART UNIFIED INPUT -->
+                <div class="bg-white/80 rounded-xl border border-breakfast-200 overflow-hidden">
+                    <div class="p-4">
+                        <label class="block text-xs font-semibold text-breakfast-500 mb-2 uppercase tracking-wide">نص الفاتورة (اختياري)</label>
+                        <textarea id="receiptTextInput" rows="3" dir="auto"
+                            placeholder="الصق نص الفاتورة هنا... أو ارفع صورة بالأسفل — أو الاتنين مع بعض"
+                            class="w-full bg-transparent border-none text-breakfast-900 placeholder-breakfast-300/60 focus:outline-none text-sm leading-relaxed resize-none"
+                        ></textarea>
+                    </div>
+                    <div class="border-t border-breakfast-100 flex items-center gap-2 px-4 py-2 bg-breakfast-50/40 flex-wrap">
+                        <label class="flex items-center gap-1.5 cursor-pointer text-sm text-breakfast-600 hover:text-breakfast-800 transition font-medium">
+                            <input type="file" id="invoiceFile" accept="image/*" class="hidden" onchange="handleInvoiceUpload(event)">
+                            <span id="imgUploadLabel">📷 ارفع صورة</span>
+                        </label>
+                        <div class="h-4 w-px bg-breakfast-200"></div>
+                        <button onclick="document.getElementById('copyGuide').classList.toggle('hidden')"
+                            class="text-xs text-breakfast-400 hover:text-breakfast-600 transition">كيف أنسخ؟</button>
+                        <button onclick="smartReadInvoice()" id="readInvoiceBtn"
+                            class="mr-auto bg-breakfast-500 hover:bg-breakfast-600 active:scale-95 text-white text-sm font-bold px-4 py-1.5 rounded-lg transition">
+                            🤖 اقرأ الفاتورة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Image Preview -->
+                <div id="invoicePreview" class="hidden relative">
+                    <img id="invoiceImage" class="invoice-preview w-full rounded-xl border border-breakfast-200 shadow-sm max-h-48 object-contain">
+                    <button onclick="removeInvoice()" class="absolute top-2 left-2 bg-red-500 text-white w-7 h-7 rounded-full flex items-center justify-center hover:bg-red-600 shadow text-xs">✕</button>
+                </div>
+
+                <!-- Copy Guide -->
+                <div id="copyGuide" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm fade-in">
+                    <h4 class="font-bold text-amber-800 mb-2">📱 كيف تنسخ تفاصيل الفاتورة؟</h4>
+                    <div class="bg-white/80 rounded-lg p-3 mb-2">
+                        <p class="font-bold text-amber-700 text-xs mb-1">هنقرستيشن / جاهز / طلبات</p>
+                        <ol class="text-amber-600 text-xs space-y-0.5 list-decimal list-inside">
+                            <li>افتح الطلب ← تفاصيل الطلب</li>
+                            <li>اضغط مطول على النص ← نسخ الكل</li>
+                            <li>الصق في المربع أعلاه</li>
+                        </ol>
+                    </div>
+                    <button onclick="document.getElementById('copyGuide').classList.add('hidden')" class="text-xs text-amber-500">✕ إغلاق</button>
+                </div>
+
+                <!-- Status -->
+                <div id="ocrStatus" class="hidden">
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 flex items-center gap-3">
+                        <div class="animate-spin w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full flex-shrink-0"></div>
+                        <div>
+                            <p class="font-bold text-blue-800 text-sm" id="ocrStatusText">جاري قراءة الفاتورة...</p>
+                            <p class="text-blue-500 text-xs" id="ocrProgress"></p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Extracted Items (editable) -->
+                <div id="extractedItems">
+                    <div class="bg-white/80 rounded-xl p-4 border border-breakfast-200">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-breakfast-800 text-sm">📝 أصناف الفاتورة</h3>
+                            <button onclick="addReceiptItem()" class="text-xs bg-breakfast-100 hover:bg-breakfast-200 text-breakfast-700 px-3 py-1 rounded-lg transition">+ صنف</button>
+                        </div>
+                        <div id="receiptItemsList" class="space-y-2"></div>
+                        <div class="mt-3 pt-3 border-t border-breakfast-200 flex items-center justify-between">
+                            <span class="text-sm font-bold text-breakfast-800">إجمالي الأصناف: <span id="itemsSubtotal" class="text-breakfast-600">0</span> ر.س</span>
+                            <span class="text-sm text-breakfast-500">الإجمالي من الفاتورة: <span id="ocrTotal" class="font-bold">—</span> ر.س</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Extra Fees + Calculate -->
+                <div class="flex flex-col sm:flex-row gap-3 items-end">
+                    <div class="flex-1">
+                        <label class="block text-sm font-semibold text-breakfast-700 mb-2">رسوم إضافية — توصيل/ضريبة (تُقسم بالتساوي)</label>
+                        <input type="number" id="extraFees" min="0" step="0.01" value="0"
+                            placeholder="0"
+                            class="w-full bg-white/70 border border-breakfast-200 rounded-xl px-4 py-3 text-breakfast-900 placeholder-breakfast-300 focus:border-breakfast-400 focus:ring-2 focus:ring-breakfast-200 transition">
+                    </div>
+                    <button onclick="smartCalculate()" id="calcBtn"
+                        class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95 whitespace-nowrap">
+                        🧠 حساب ذكي
+                    </button>
+                </div>
+
+                <!-- Split Results -->
+                <div id="splitResults" class="hidden">
+                    <div class="bg-gradient-to-l from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200">
+                        <h3 class="font-bold text-green-800 mb-3 flex items-center gap-2">
+                            💸 تقسيم الفاتورة
+                            <span id="splitSummary" class="text-sm font-normal text-green-600"></span>
+                        </h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead>
+                                    <tr class="border-b border-green-200">
+                                        <th class="py-2 text-right text-green-700">#</th>
+                                        <th class="py-2 text-right text-green-700">الاسم</th>
+                                        <th class="py-2 text-right text-green-700">الطلب</th>
+                                        <th class="py-2 text-right text-green-700">الأصناف المطابقة</th>
+                                        <th class="py-2 text-left text-green-700">المبلغ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="splitTableBody"></tbody>
+                                <tfoot>
+                                    <tr class="border-t border-green-200 text-green-600 text-xs">
+                                        <td colspan="4" class="py-1">رسوم إضافية مقسمة بالتساوي</td>
+                                        <td class="py-1 text-left" id="splitExtra"></td>
+                                    </tr>
+                                    <tr class="border-t-2 border-green-300 font-bold text-green-800">
+                                        <td colspan="4" class="py-2">الإجمالي</td>
+                                        <td class="py-2 text-left" id="splitTotal"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        <div class="flex gap-2 mt-3 pt-3 border-t border-green-200">
+                            <button onclick="copyResultsText()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2 px-3 rounded-xl text-sm transition active:scale-95">📋 نسخ</button>
+                            <button onclick="shareResultsWhatsApp()" class="flex-1 btn-wa text-white font-bold py-2 px-3 rounded-xl text-sm transition active:scale-95">📤 واتساب</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PREVIOUS SESSIONS MODAL -->
+        <div id="prevSessionsModal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onclick="closePrevSessions(event)">
+            <div class="glass rounded-2xl shadow-2xl p-6 w-full max-w-lg max-h-[80vh] overflow-y-auto" onclick="event.stopPropagation()">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-breakfast-800">📅 الجلسات السابقة</h3>
+                    <button onclick="closePrevSessions()" class="text-breakfast-400 hover:text-breakfast-600 text-xl">✕</button>
+                </div>
+                <div id="prevSessionsList" class="space-y-2">
+                    <p class="text-breakfast-400 text-center py-4">جاري التحميل...</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ===================== SETUP MODAL ===================== -->
+    <div id="setupModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
+            <h3 class="text-xl font-bold text-breakfast-800 mb-2">⚙️ إعداد التطبيق</h3>
+            <p class="text-sm text-gray-500 mb-4">أنشئ مشروع مجاني في <a href="https://app.supabase.com" target="_blank" class="text-breakfast-500 underline">app.supabase.com</a> — مشاركة الطلبات لحظياً</p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Supabase URL</label>
+                    <input type="url" id="setupUrl" placeholder="https://xxxxx.supabase.co"
+                        class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:border-breakfast-400 focus:ring-2 focus:ring-breakfast-200 transition" dir="ltr">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Supabase Anon Key</label>
+                    <input type="text" id="setupKey" placeholder="eyJhbGciOiJI..."
+                        class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:border-breakfast-400 focus:ring-2 focus:ring-breakfast-200 transition" dir="ltr">
+                </div>
+
+                <details class="text-xs text-gray-500">
+                    <summary class="cursor-pointer hover:text-breakfast-600">📖 كيف أجهز الجداول؟ (SQL)</summary>
+                    <pre dir="ltr" class="mt-2 bg-gray-100 rounded-lg p-3 overflow-x-auto text-[11px] leading-relaxed whitespace-pre">-- Run this in Supabase SQL Editor:
+
+-- 1. Orders table
+CREATE TABLE IF NOT EXISTS orders (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  session_date date DEFAULT CURRENT_DATE NOT NULL,
+  name text NOT NULL,
+  order_text text NOT NULL,
+  created_at timestamptz DEFAULT now()
+);
+
+-- 2. Invoices table
+CREATE TABLE IF NOT EXISTS invoices (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  session_date date NOT NULL,
+  image_url text,
+  total_amount numeric,
+  created_at timestamptz DEFAULT now(),
+  UNIQUE(session_date)
+);
+
+-- 3. Enable RLS but allow anonymous access
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow all on orders" ON orders
+  FOR ALL USING (true) WITH CHECK (true);
+
+CREATE POLICY "Allow all on invoices" ON invoices
+  FOR ALL USING (true) WITH CHECK (true);
+
+-- 4. Enable Realtime
+ALTER PUBLICATION supabase_realtime ADD TABLE orders;
+ALTER PUBLICATION supabase_realtime ADD TABLE invoices;
+
+-- 5. Create storage bucket (run in Storage UI or SQL)
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('invoices', 'invoices', true)
+ON CONFLICT (id) DO NOTHING;
+
+-- 6. Storage policy (public read, anon upload)
+CREATE POLICY "Public read invoices" ON storage.objects
+  FOR SELECT USING (bucket_id = 'invoices');
+
+CREATE POLICY "Anon upload invoices" ON storage.objects
+  FOR INSERT WITH CHECK (bucket_id = 'invoices');</pre>
+                </details>
+                <div class="flex gap-2 pt-2">
+                    <button onclick="saveConfig()" class="flex-1 bg-breakfast-500 hover:bg-breakfast-600 text-white font-bold py-2.5 rounded-xl transition">
+                        حفظ وتشغيل 🚀
+                    </button>
+                    <button onclick="closeSetup()" class="px-4 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                        إلغاء
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== PWA INSTALL BANNER ===================== -->
+    <div id="installBanner" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 w-[90%] max-w-sm">
+        <div class="glass rounded-2xl shadow-xl border border-breakfast-200 p-4 flex items-center gap-3">
+            <span class="text-3xl">🍳</span>
+            <div class="flex-1">
+                <p class="font-bold text-breakfast-800 text-sm">ثبّت التطبيق على جوالك</p>
+                <p class="text-breakfast-500 text-xs">وصول أسرع بدون متصفح</p>
+            </div>
+            <button onclick="installPWA()" class="bg-breakfast-500 hover:bg-breakfast-600 text-white font-bold py-2 px-4 rounded-xl text-sm transition">تثبيت</button>
+            <button onclick="dismissInstall()" class="text-breakfast-300 hover:text-breakfast-500 text-lg">✕</button>
+        </div>
+    </div>
+
+    <!-- ===================== FOOTER ===================== -->
+    <footer class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between text-xs text-breakfast-400">
+        <span>فطار الفريق v1.1</span>
+        <button onclick="openSetup()" class="hover:text-breakfast-600 transition">⚙️ إعداد التطبيق</button>
+    </footer>
+
+    <!-- ===================== TOAST ===================== -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden">
+        <div class="bg-gray-900 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium"></div>
+    </div>
+
+    <!-- ===================== JAVASCRIPT ===================== -->
+    <script>
+    (function() {
+        'use strict';
+
+        // ==================== STATE ====================
+        let supabase = null;
+        let ordersSubscription = null;
+        let currentOrders = [];
+        const today = new Date().toISOString().split('T')[0]; // e.g. "2026-04-26"
+
+        // ==================== DEFAULT CONFIG ====================
+        // Hardcoded so teammates can open the file directly without setup
+        const DEFAULT_CONFIG = {
+            url: 'https://ivulcdutfeejpzibblym.supabase.co',
+            key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2dWxjZHV0ZmVlanB6aWJibHltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcxNDIyNjMsImV4cCI6MjA5MjcxODI2M30.gD4eEO2KntKtCyrjeaQuJFdDPG8sgP1vrMp7LQ4ifvw'
+        };
+
+        // ==================== INIT ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDate();
+            loadSavedName();
+            initDragDrop();
+            renderReceiptItems(); // Show empty items section on load
+
+            const config = getConfig();
+            if (config) {
+                initSupabase(config.url, config.key);
+                document.getElementById('shareLinkBtn').classList.remove('hidden');
+            } else {
+                document.getElementById('configBanner').classList.remove('hidden');
+            }
+        });
+
+        function renderDate() {
+            const d = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('todayDate').textContent = d.toLocaleDateString('ar-SA', options);
+        }
+
+        // ==================== CONFIG ====================
+        // Priority: 1) URL query param  2) URL hash (legacy)  3) localStorage
+        function getConfig() {
+            // 1. Check URL query param: ?cfg=BASE64(url|key)
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const cfgParam = params.get('cfg');
+                if (cfgParam) {
+                    const decoded = atob(cfgParam);
+                    const [url, key] = decoded.split('|');
+                    if (url && key) {
+                        const config = { url: url.trim(), key: key.trim() };
+                        // Save immediately so refresh works without the param
+                        localStorage.setItem('breakfast_supabase', JSON.stringify(config));
+                        return config;
+                    }
+                }
+            } catch { /* invalid param, fall through */ }
+
+            // 2. Check URL hash (legacy): #cfg=BASE64(url|key)
+            try {
+                const hash = window.location.hash;
+                if (hash.startsWith('#cfg=')) {
+                    const decoded = atob(hash.substring(5));
+                    const [url, key] = decoded.split('|');
+                    if (url && key) {
+                        const config = { url: url.trim(), key: key.trim() };
+                        localStorage.setItem('breakfast_supabase', JSON.stringify(config));
+                        return config;
+                    }
+                }
+            } catch { /* invalid hash, fall through */ }
+
+            // 3. Check localStorage
+            try {
+                const raw = localStorage.getItem('breakfast_supabase');
+                if (raw) {
+                    const c = JSON.parse(raw);
+                    if (c.url && c.key) return c;
+                }
+            } catch { /* fall through */ }
+
+            // 4. Use hardcoded default config
+            return DEFAULT_CONFIG;
+        }
+
+        function buildShareLink() {
+            const config = getConfig();
+            if (!config) return null;
+            const encoded = btoa(config.url + '|' + config.key);
+            // Use query param (?cfg=) instead of hash (#cfg=) — messaging apps strip hash fragments
+            const base = window.location.href.split('?')[0].split('#')[0];
+            return base + '?cfg=' + encoded;
+        }
+
+        window.copyShareLink = function() {
+            const link = buildShareLink();
+            if (!link) { showToast('❌ لازم تضبط الإعداد أولاً'); return; }
+
+            // Try modern clipboard API first, then fallback methods
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(link).then(() => {
+                    showToast('✅ تم نسخ الرابط — شاركه مع الفريق!');
+                }).catch(() => fallbackCopy(link));
+            } else {
+                fallbackCopy(link);
+            }
+        };
+
+        function fallbackCopy(text) {
+            // Fallback: create a temporary textarea and copy
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                const ok = document.execCommand('copy');
+                if (ok) {
+                    showToast('✅ تم نسخ الرابط — شاركه مع الفريق!');
+                } else {
+                    prompt('انسخ هالرابط وأرسله للفريق:', text);
+                }
+            } catch {
+                prompt('انسخ هالرابط وأرسله للفريق:', text);
+            }
+            document.body.removeChild(ta);
+        }
+
+        window.saveConfig = function() {
+            const url = document.getElementById('setupUrl').value.trim().replace(/\/+$/, '');
+            const key = document.getElementById('setupKey').value.trim();
+            if (!url || !key) { showToast('❌ ادخل الـ URL والـ Key'); return; }
+            localStorage.setItem('breakfast_supabase', JSON.stringify({ url, key }));
+            document.getElementById('configBanner').classList.add('hidden');
+            closeSetup();
+            initSupabase(url, key);
+            document.getElementById('shareLinkBtn').classList.remove('hidden');
+
+            // Auto-generate share link
+            const link = buildShareLink();
+            if (link) {
+                fallbackCopy(link);
+            } else {
+                showToast('✅ تم الحفظ — اضغط 🔗 لنسخ رابط المشاركة');
+            }
+        };
+
+        window.openSetup = function() {
+            const config = getConfig();
+            if (config) {
+                document.getElementById('setupUrl').value = config.url;
+                document.getElementById('setupKey').value = config.key;
+            }
+            document.getElementById('setupModal').classList.remove('hidden');
+        };
+
+        window.closeSetup = function() {
+            document.getElementById('setupModal').classList.add('hidden');
+        };
+
+        // ==================== SUPABASE ====================
+        function initSupabase(url, key) {
+            try {
+                supabase = window.supabase.createClient(url, key);
+                // Test connection with a simple query
+                supabase.from('orders').select('id', { count: 'exact', head: true }).then(({ error }) => {
+                    if (error) {
+                        console.error('Supabase connection test failed:', error);
+                        setConnectionStatus(false);
+                        showToast('❌ خطأ في الاتصال — تأكد من إعداد الجداول في Supabase');
+                        return;
+                    }
+                    setConnectionStatus(true);
+                    loadOrders();
+                    subscribeToOrders();
+                    loadInvoice();
+                });
+            } catch (e) {
+                console.error('Supabase init error:', e);
+                setConnectionStatus(false);
+                showToast('❌ خطأ في الاتصال بـ Supabase');
+            }
+        }
+
+        function setConnectionStatus(connected) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            if (connected) {
+                dot.className = 'w-2 h-2 rounded-full bg-green-400 pulse-dot';
+                text.textContent = 'متصل';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-red-400 pulse-dot';
+                text.textContent = 'غير متصل';
+            }
+        }
+
+        // ==================== ORDERS ====================
+        async function loadOrders() {
+            if (!supabase) return;
+            try {
+                const { data, error } = await supabase
+                    .from('orders')
+                    .select('*')
+                    .eq('session_date', today)
+                    .order('created_at', { ascending: true });
+
+                if (error) throw error;
+                currentOrders = data || [];
+                renderOrders();
+            } catch (e) {
+                console.error('Load orders error:', e);
+                showToast('❌ خطأ في تحميل الطلبات');
+                setConnectionStatus(false);
+            }
+        }
+
+        function subscribeToOrders() {
+            if (!supabase) return;
+            // Unsubscribe previous if exists
+            if (ordersSubscription) {
+                ordersSubscription.unsubscribe();
+            }
+
+            ordersSubscription = supabase
+                .channel('orders-realtime')
+                .on('postgres_changes',
+                    { event: '*', schema: 'public', table: 'orders', filter: `session_date=eq.${today}` },
+                    (payload) => {
+                        if (payload.eventType === 'INSERT') {
+                            // Avoid duplicate
+                            if (!currentOrders.find(o => o.id === payload.new.id)) {
+                                currentOrders.push(payload.new);
+                                renderOrders();
+                            }
+                        } else if (payload.eventType === 'DELETE') {
+                            currentOrders = currentOrders.filter(o => o.id !== payload.old.id);
+                            renderOrders();
+                        } else if (payload.eventType === 'UPDATE') {
+                            const idx = currentOrders.findIndex(o => o.id === payload.new.id);
+                            if (idx >= 0) currentOrders[idx] = payload.new;
+                            renderOrders();
+                        }
+                    }
+                )
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') {
+                        setConnectionStatus(true);
+                    }
+                });
+        }
+
+        window.handleAddOrder = async function(e) {
+            e.preventDefault();
+            if (!supabase) {
+                showToast('❌ مش متصل — تأكد إنك فاتح الرابط الصحيح من المسؤول');
+                document.getElementById('configBanner').classList.remove('hidden');
+                return false;
+            }
+
+            const name = document.getElementById('nameInput').value.trim();
+            const order = document.getElementById('orderInput').value.trim();
+            if (!name || !order) return false;
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = 'جاري الإضافة...';
+
+            try {
+                // Check if same name already exists today
+                const existing = currentOrders.find(function(o) { return o.name.trim() === name; });
+
+                if (existing) {
+                    // Merge new order with existing
+                    const merged = existing.order_text + ' + ' + order;
+                    const { error } = await supabase
+                        .from('orders')
+                        .update({ order_text: merged })
+                        .eq('id', existing.id);
+                    if (error) throw error;
+                    showToast('✏️ تم إضافة طلبك على طلبك السابق');
+                } else {
+                    const { error } = await supabase
+                        .from('orders')
+                        .insert([{ name: name, order_text: order, session_date: today }]);
+                    if (error) throw error;
+                    showToast('✅ تم إضافة طلبك');
+                }
+
+                localStorage.setItem('breakfast_name', name);
+                document.getElementById('orderInput').value = '';
+            } catch (err) {
+                console.error('Add order error:', err);
+                showToast('❌ خطأ في إضافة الطلب: ' + (err.message || ''));
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'إضافة الطلب ➕';
+            }
+            return false;
+        };
+
+        window.deleteOrder = async function(id) {
+            if (!supabase) return;
+            if (!confirm('متأكد تبي تحذف هالطلب؟')) return;
+            try {
+                const { error } = await supabase.from('orders').delete().eq('id', id);
+                if (error) throw error;
+                showToast('🗑️ تم حذف الطلب');
+            } catch (e) {
+                console.error('Delete error:', e);
+                showToast('❌ خطأ في الحذف');
+            }
+        };
+
+        function renderOrders() {
+            const container = document.getElementById('ordersContainer');
+            const countEl = document.getElementById('orderCount');
+            const count = currentOrders.length;
+
+            countEl.textContent = count === 0 ? '0 طلبات' : `${count} ${count === 1 ? 'طلب' : count === 2 ? 'طلبين' : 'طلبات'}`;
+
+            if (count === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-breakfast-400 py-8">
+                        <p class="text-4xl mb-2">🥱</p>
+                        <p>ما في طلبات لسه... كن أول واحد!</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = currentOrders.map((o, i) => {
+                const time = new Date(o.created_at).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+                const colors = [
+                    'from-amber-50 to-orange-50 border-amber-200',
+                    'from-orange-50 to-red-50 border-orange-200',
+                    'from-yellow-50 to-amber-50 border-yellow-200',
+                    'from-red-50 to-pink-50 border-red-200',
+                    'from-lime-50 to-green-50 border-lime-200',
+                ];
+                const color = colors[i % colors.length];
+                const amountBadge = o.amount != null
+                    ? `<span class="amount-badge">💰 ${parseFloat(o.amount).toFixed(2)} ر.س</span>`
+                    : '';
+
+                return `
+                <div class="fade-in bg-gradient-to-l ${color} border rounded-xl p-4 flex items-start justify-between gap-3" id="order-card-${o.id}">
+                    <div class="flex items-start gap-3 flex-1">
+                        <div class="w-10 h-10 rounded-full bg-breakfast-400 text-white flex items-center justify-center font-bold text-sm flex-shrink-0 shadow-sm">
+                            ${o.name.charAt(0)}
+                        </div>
+                        <div class="flex-1">
+                            <p class="font-bold text-breakfast-800 text-sm">${escapeHtml(o.name)}</p>
+                            <p class="text-breakfast-600 text-sm mt-0.5">${escapeHtml(o.order_text)}</p>
+                            <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                <span class="text-breakfast-400 text-xs">${time}</span>
+                                ${amountBadge}
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="confirmDelete('${o.id}', '${escapeHtml(o.name)}')" class="text-breakfast-300 hover:text-red-500 transition text-lg flex-shrink-0" title="حذف">🗑️</button>
+                </div>`;
+            }).join('');
+        }
+
+        // ==================== RECEIPT ITEMS STATE ====================
+        let receiptItems = []; // [{name: 'فول', price: 15, qty: 1}, ...]
+        let ocrTotalFromReceipt = 0;
+        // Expose globally for OCR function outside IIFE
+        window._getReceiptItems = function() { return receiptItems; };
+        window._setReceiptItems = function(items) { receiptItems = items; };
+        window._setOcrTotal = function(t) { ocrTotalFromReceipt = t; };
+        window._parseReceiptText = function(text) { return parseReceiptText(text); };
+        window._isSharedItem = function(item) { return isSharedItem(item); };
+        window._renderReceiptItems = function() { renderReceiptItems(); };
+        window._setOcrTotalDisplay = function(val) {
+            ocrTotalFromReceipt = val;
+            document.getElementById('ocrTotal').textContent = val > 0 ? val.toFixed(2) : '—';
+        };
+
+        // ==================== INVOICE (preview + supabase upload only) ====================
+        // Full reading logic is in smartReadInvoice() outside IIFE
+        window.handleInvoiceUpload = async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            // Preview
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                document.getElementById('invoiceImage').src = ev.target.result;
+                document.getElementById('invoicePreview').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+            // Store for smartReadInvoice
+            const fr = new FileReader();
+            fr.onload = (ev) => {
+                window._invoiceImageBase64 = ev.target.result.split(',')[1];
+                window._invoiceImageMime = file.type || 'image/jpeg';
+                document.getElementById('imgUploadLabel').textContent = '✅ ' + file.name.substring(0, 20);
+            };
+            fr.readAsDataURL(file);
+            // Supabase Storage upload (background, silent)
+            if (supabase) {
+                try {
+                    const fp = `${today}/receipt_${Date.now()}.${file.name.split('.').pop()}`;
+                    const { data, error } = await supabase.storage.from('invoices').upload(fp, file, { upsert: true });
+                    if (!error) {
+                        const { data: urlData } = supabase.storage.from('invoices').getPublicUrl(fp);
+                        await supabase.from('invoices').upsert({ session_date: today, image_url: urlData.publicUrl }, { onConflict: 'session_date' });
+                    }
+                } catch { /* silent */ }
+            }
+        };
+
+        // ==================== PARSE RECEIPT TEXT ====================
+        window.parseReceiptFromText = function() {
+            const text = document.getElementById('receiptTextInput').value.trim();
+            if (!text) { showToast('❌ الصق نص الفاتورة أولاً'); return; }
+
+            const result = parseReceiptText(text);
+
+            if (result.items.length === 0) {
+                showToast('❌ ما قدرنا نقرأ أصناف — تأكد إن النص فيه أسماء وأسعار');
+                return;
+            }
+
+            // Mark shared items
+            receiptItems = result.items.map(item => ({
+                ...item,
+                isShared: isSharedItem(item)
+            }));
+
+            ocrTotalFromReceipt = result.total;
+            document.getElementById('ocrTotal').textContent = ocrTotalFromReceipt > 0 ? ocrTotalFromReceipt.toFixed(2) : '—';
+
+            renderReceiptItems();
+
+            const foodCount = receiptItems.filter(i => !i.isShared).length;
+            const sharedCount = receiptItems.filter(i => i.isShared).length;
+            showToast(`✅ تم قراءة ${foodCount} صنف${sharedCount > 0 ? ` + ${sharedCount} مشترك` : ''}`);
+        };
+
+        // ==================== RECEIPT TEXT PARSER ====================
+        function parseReceiptText(text) {
+            const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 1);
+            const items = [];
+            let total = 0;
+
+            const totalKeywords = ['الإجمالي','اجمالي','المجموع','الاجمالى','total','المبلغ الإجمالي',
+                'الحساب','net total','grand total','subtotal','sub total','المبلغ','مبلغ إجمالي',
+                'مبلغ اجمالي','amount due','الصافي','net amount','المجموع الكلي','مجموع'];
+            const sharedKeywords = /توصيل|delivery|رسوم التوصيل|ضريب|tax|vat|خدم|service|بقشيش|tip|رسوم/i;
+            const skipKeywords = ['خصم','discount','كوبون','coupon','promo'];
+            // Header row patterns to skip
+            const headerKeywords = ['الصنف','الكمية','السعر','تفاصيل','item','qty','price','quantity','description','اسم'];
+
+            // Detect format
+            // Format A: table with tabs/multiple spaces — "name  qty  price  details"
+            // Format B: "name   price" at end
+            // Format C: "price  name" at start
+            // Format D: "▲ price \n name" (two-line format from apps)
+
+            // Check if it's table format (has tabs or 3+ columns of numbers)
+            const hasTabFormat = lines.some(l => l.includes('\t') || l.match(/\S+\s{2,}\d+\s{2,}[\d.]+/));
+
+            // Extract all numbers from a line
+            function getNumbers(line) {
+                return [...line.matchAll(/([\d]+\.[\d]{1,2})/g)].map(m => parseFloat(m[1]));
+            }
+
+            // Clean item name: remove numbers, symbols, qty patterns
+            function cleanName(s) {
+                return s
+                    .replace(/[\d]+\.[\d]{1,2}/g, '')   // prices
+                    .replace(/\(\d+\)/g, '')              // (1), (2)
+                    .replace(/\b\d+\b/g, '')              // standalone numbers
+                    .replace(/[xX×]\s*\d+|\d+\s*[xX×]/g, '')
+                    .replace(/[▲▼•\-\|]/g, '')
+                    .replace(/\.{2,}/g, '')
+                    .replace(/\s{2,}/g, ' ')
+                    .trim();
+            }
+
+            // ── FORMAT A: Table (name  qty  totalPrice  details) ──────────────
+            if (hasTabFormat) {
+                for (const line of lines) {
+                    const lower = line.toLowerCase();
+                    // Skip header rows
+                    if (headerKeywords.some(kw => lower.includes(kw.toLowerCase()))) continue;
+                    if (skipKeywords.some(kw => lower.includes(kw))) continue;
+
+                    const isTotal = totalKeywords.some(kw => lower.includes(kw.toLowerCase()));
+                    const nums = getNumbers(line);
+
+                    if (isTotal && nums.length > 0) {
+                        total = Math.max(total, ...nums);
+                        continue;
+                    }
+
+                    if (nums.length < 2) continue; // need at least qty + price
+
+                    // Split by tab or 2+ spaces
+                    const cols = line.split(/\t|\s{2,}/).map(c => c.trim()).filter(c => c);
+                    if (cols.length < 3) continue;
+
+                    // Find name (first non-numeric column)
+                    let itemName = '';
+                    let qty = 1;
+                    let price = 0;
+
+                    // cols[0] = name, cols[1] = qty, cols[2] = total price, cols[3] = details
+                    const nameCol = cols[0];
+                    const qtyNum = parseFloat(cols[1]);
+                    const priceNum = parseFloat(cols[2]);
+
+                    if (isNaN(priceNum) || priceNum <= 0) continue;
+                    if (!isNaN(qtyNum) && qtyNum > 0) qty = Math.round(qtyNum);
+
+                    itemName = cleanName(nameCol);
+                    if (!itemName || itemName.length < 2) continue;
+
+                    const isShared = sharedKeywords.test(itemName);
+                    const unitPrice = qty > 1 ? Math.round(priceNum / qty * 100) / 100 : priceNum;
+
+                    for (let q = 0; q < qty; q++) {
+                        items.push({ name: itemName, price: unitPrice, qty: 1, isShared });
+                    }
+                }
+
+                // Also capture totals from summary lines
+                for (const line of lines) {
+                    const lower = line.toLowerCase();
+                    const isTotal = totalKeywords.some(kw => lower.includes(kw.toLowerCase()));
+                    if (!isTotal) continue;
+                    const nums = getNumbers(line);
+                    if (nums.length > 0) total = Math.max(total, ...nums);
+                }
+
+            } else {
+                // ── FORMAT B/C: Line-by-line ──────────────────────────────────
+                // Also handle two-line format: "▲ 15.00" then "بطاطس شاورما"
+                let prevLinePrice = null;
+
+                for (let li = 0; li < lines.length; li++) {
+                    const line = lines[li];
+                    const lower = line.toLowerCase();
+
+                    if (skipKeywords.some(kw => lower.includes(kw))) { prevLinePrice = null; continue; }
+
+                    const isTotal = totalKeywords.some(kw => lower.includes(kw.toLowerCase()));
+
+                    // Try: price-only line followed by name-only line (app format)
+                    const onlyPrice = line.match(/^[▲▼]?\s*([\d]+\.[\d]{1,2})\s*$/) ||
+                                      line.match(/^[\d]+\.[\d]{1,2}\s*$/);
+                    if (onlyPrice && !isTotal) {
+                        prevLinePrice = parseFloat(onlyPrice[1]);
+                        continue;
+                    }
+
+                    // If previous line was a price and this looks like a name
+                    if (prevLinePrice !== null && !/[\d]{2,}/.test(line) && line.length > 1) {
+                        const itemName = cleanName(line);
+                        if (itemName.length > 1) {
+                            const isShared = sharedKeywords.test(itemName);
+                            items.push({ name: itemName, price: prevLinePrice, qty: 1, isShared });
+                            prevLinePrice = null;
+                            continue;
+                        }
+                    }
+                    prevLinePrice = null;
+
+                    // Standard: price at end
+                    let priceMatch = line.match(/([\d]+\.[\d]{1,2})\s*(?:ر\.?س?\.?|SAR|SR|﷼)?\s*$/);
+                    if (!priceMatch) priceMatch = line.match(/([\d]+)\s*(?:ر\.?س?\.?|SAR|SR|﷼)\s*$/);
+                    // Price at start
+                    if (!priceMatch) {
+                        const pf = line.match(/^[▲▼]?\s*([\d]+\.[\d]{1,2})\s+(.+)/);
+                        if (pf) priceMatch = pf;
+                    }
+                    if (!priceMatch) continue;
+
+                    const price = parseFloat(priceMatch[1]);
+                    if (isNaN(price) || price <= 0) continue;
+
+                    if (isTotal) { total = Math.max(total, price); continue; }
+
+                    let itemName;
+                    if (priceMatch[2] && priceMatch.index <= 5) {
+                        itemName = cleanName(priceMatch[2]);
+                    } else {
+                        itemName = cleanName(line.substring(0, priceMatch.index));
+                    }
+                    if (!itemName || itemName.length < 2) continue;
+
+                    // Qty detection
+                    let qty = 1;
+                    const qtyM = itemName.match(/\((\d+)\)|×\s*(\d+)|[xX]\s*(\d+)|(\d+)\s*[xX×]/);
+                    if (qtyM) {
+                        qty = parseInt(qtyM[1]||qtyM[2]||qtyM[3]||qtyM[4]);
+                        itemName = itemName.replace(qtyM[0], '').trim();
+                    }
+
+                    const isShared = sharedKeywords.test(itemName);
+                    const unitPrice = qty > 1 ? Math.round(price / qty * 100) / 100 : price;
+
+                    for (let q = 0; q < qty; q++) {
+                        items.push({ name: itemName, price: unitPrice, qty: 1, isShared });
+                    }
+                }
+            }
+
+            // Fallback: if no items found at all, try simple number extraction
+            if (items.length === 0) {
+                for (const line of lines) {
+                    const nums = getNumbers(line);
+                    if (nums.length === 0) continue;
+                    const lower = line.toLowerCase();
+                    if (totalKeywords.some(kw => lower.includes(kw.toLowerCase()))) {
+                        total = Math.max(total, ...nums);
+                        continue;
+                    }
+                    if (skipKeywords.some(kw => lower.includes(kw))) continue;
+                    const price = nums[nums.length - 1];
+                    const name = cleanName(line);
+                    if (name.length > 1 && price > 0) {
+                        items.push({ name, price, qty: 1, isShared: sharedKeywords.test(name) });
+                    }
+                }
+            }
+
+            if (total === 0 && items.length > 0) {
+                total = items.reduce((s, i) => s + i.price, 0);
+            }
+
+            return { items, total };
+        }
+
+        // ==================== RECEIPT ITEMS UI ====================
+        function renderReceiptItems() {
+            const container = document.getElementById('receiptItemsList');
+            if (receiptItems.length === 0) {
+                container.innerHTML = `<p class="text-breakfast-400 text-sm text-center py-2">اضغط "+ صنف" لإضافة أصناف الفاتورة</p>`;
+                updateItemsSubtotal();
+                return;
+            }
+
+            container.innerHTML = receiptItems.map((item, i) => {
+                const shared = isSharedItem(item);
+                const bgClass = shared ? 'bg-blue-50/50 border border-blue-200' : 'bg-breakfast-50/50';
+                return `
+                <div class="flex items-center gap-2 ${bgClass} rounded-lg p-2">
+                    <span class="text-breakfast-400 text-xs w-5">${i + 1}</span>
+                    <label class="cursor-pointer" title="مشترك — يتقسم على الكل (توصيل/ضريبة)">
+                        <input type="checkbox" ${shared ? 'checked' : ''} onchange="updateReceiptItem(${i}, 'isShared', this.checked)"
+                            class="accent-blue-500 w-4 h-4">
+                    </label>
+                    <input type="text" value="${escapeHtml(item.name)}" onchange="updateReceiptItem(${i}, 'name', this.value)"
+                        class="flex-[2] bg-white border border-breakfast-200 rounded-lg px-2 py-1.5 text-sm focus:border-breakfast-400 transition" placeholder="اسم الصنف">
+                    <input type="number" value="${item.qty}" min="1" onchange="updateReceiptItem(${i}, 'qty', this.value)"
+                        class="w-14 bg-white border border-breakfast-200 rounded-lg px-2 py-1.5 text-sm text-center focus:border-breakfast-400 transition" title="الكمية">
+                    <span class="text-breakfast-400 text-xs">×</span>
+                    <input type="number" value="${item.price}" min="0" step="0.01" onchange="updateReceiptItem(${i}, 'price', this.value)"
+                        class="w-20 bg-white border border-breakfast-200 rounded-lg px-2 py-1.5 text-sm text-center focus:border-breakfast-400 transition" title="السعر">
+                    <span class="text-breakfast-500 text-xs">ر.س</span>
+                    <button onclick="removeReceiptItem(${i})" class="text-red-400 hover:text-red-600 text-sm">✕</button>
+                </div>`;
+            }).join('');
+
+            updateItemsSubtotal();
+        }
+
+        window.updateReceiptItem = function(idx, field, value) {
+            if (field === 'name') receiptItems[idx].name = value;
+            else if (field === 'price') receiptItems[idx].price = parseFloat(value) || 0;
+            else if (field === 'qty') receiptItems[idx].qty = parseInt(value) || 1;
+            else if (field === 'isShared') { receiptItems[idx].isShared = value; renderReceiptItems(); return; }
+            updateItemsSubtotal();
+        };
+
+        window.removeReceiptItem = function(idx) {
+            receiptItems.splice(idx, 1);
+            renderReceiptItems();
+        };
+
+        window.addReceiptItem = function() {
+            receiptItems.push({ name: '', price: 0, qty: 1, isShared: false });
+            renderReceiptItems();
+            // Focus the new name input
+            const inputs = document.querySelectorAll('#receiptItemsList input[type="text"]');
+            if (inputs.length) inputs[inputs.length - 1].focus();
+        };
+
+        function updateItemsSubtotal() {
+            const sub = receiptItems.reduce((s, i) => s + (i.price * i.qty), 0);
+            document.getElementById('itemsSubtotal').textContent = sub.toFixed(2);
+        }
+
+        window.removeInvoice = function() {
+            document.getElementById('invoicePreview').classList.add('hidden');
+            document.getElementById('invoiceFile').value = '';
+            document.getElementById('invoiceImage').src = '';
+            document.getElementById('splitResults').classList.add('hidden');
+            receiptItems = [];
+            ocrTotalFromReceipt = 0;
+            renderReceiptItems();
+        };
+
+        async function loadInvoice() {
+            if (!supabase) return;
+            try {
+                const { data } = await supabase
+                    .from('invoices')
+                    .select('*')
+                    .eq('session_date', today)
+                    .single();
+
+                if (data && data.image_url) {
+                    document.getElementById('invoiceImage').src = data.image_url;
+                    document.getElementById('invoicePreview').classList.remove('hidden');
+                }
+            } catch { /* no invoice yet */ }
+        }
+
+        // ==================== FUZZY MATCHING ====================
+        function normalizeArabic(text) {
+            return text
+                .replace(/[إأآا]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .replace(/ؤ/g, 'و')
+                .replace(/ئ/g, 'ي')
+                .replace(/[ًٌٍَُِّْ]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+
+        function similarity(a, b) {
+            a = normalizeArabic(a);
+            b = normalizeArabic(b);
+            if (!a || !b) return 0;
+            if (a === b) return 1;
+            if (a.includes(b) || b.includes(a)) return 0.85;
+
+            // Character-level: Levenshtein-based ratio for short strings
+            if (a.length <= 12 && b.length <= 12) {
+                const maxLen = Math.max(a.length, b.length);
+                if (maxLen === 0) return 0;
+                const dist = levenshtein(a, b);
+                const ratio = 1 - dist / maxLen;
+                if (ratio >= 0.5) return ratio;
+            }
+
+            // Word-level overlap
+            const wordsA = a.split(/\s+/);
+            const wordsB = b.split(/\s+/);
+            let matchCount = 0;
+            for (const wa of wordsA) {
+                if (wa.length < 2) continue;
+                for (const wb of wordsB) {
+                    if (wb.length < 2) continue;
+                    if (wa === wb || wa.includes(wb) || wb.includes(wa)) { matchCount++; break; }
+                    // Also check edit distance for close words
+                    if (wa.length >= 3 && wb.length >= 3) {
+                        const wd = levenshtein(wa, wb);
+                        if (wd <= Math.floor(Math.min(wa.length, wb.length) / 3)) { matchCount += 0.7; break; }
+                    }
+                }
+            }
+            const maxWords = Math.max(wordsA.length, wordsB.length);
+            return maxWords === 0 ? 0 : matchCount / maxWords;
+        }
+
+        function levenshtein(a, b) {
+            const m = a.length, n = b.length;
+            const dp = Array.from({ length: m + 1 }, (_, i) => [i]);
+            for (let j = 1; j <= n; j++) dp[0][j] = j;
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    dp[i][j] = a[i - 1] === b[j - 1]
+                        ? dp[i - 1][j - 1]
+                        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+                }
+            }
+            return dp[m][n];
+        }
+
+        // Match person's order text to receipt items using fuzzy text matching
+        // Returns only confident matches — unmatched items stay for equal split
+        // Detect shared/non-food items that should always be split equally
+        function isSharedItem(item) {
+            // Check AI flag first
+            if (item.isShared) return true;
+            const name = typeof item === 'string' ? item : item.name || '';
+            const shared = /توصيل|delivery|ضريب|tax|vat|خدم|service|خصم|discount|اكياس|bags|حقيب|رسو|fees|tip|بقشيش|اضاف|extra|charge/i;
+            return shared.test(normalizeArabic(name)) || shared.test(name);
+        }
+
+        function matchOrderToItems(orderText, items) {
+            const orderParts = orderText.split(/[+,\/\n،]+/).map(p => p.trim()).filter(p => p);
+            const matched = [];
+            const usedItems = new Set();
+
+            // Skip shared items (delivery, tax, etc.) — they'll be split equally later
+            const matchableItems = [];
+            for (let i = 0; i < items.length; i++) {
+                if (isSharedItem(items[i])) {
+                    continue; // leave for equal split
+                }
+                matchableItems.push({ idx: i, item: items[i] });
+            }
+
+            // Build a score matrix: each order part vs each matchable receipt item
+            const scores = [];
+            for (const part of orderParts) {
+                for (const { idx, item } of matchableItems) {
+                    scores.push({ part, itemIdx: idx, score: similarity(part, item.name) });
+                }
+            }
+
+            // Sort by best score first — greedy assignment
+            scores.sort((a, b) => b.score - a.score);
+            const usedParts = new Set();
+
+            for (const s of scores) {
+                if (usedParts.has(s.part) || usedItems.has(s.itemIdx)) continue;
+                // Only match if similarity is confident (0.35+)
+                if (s.score < 0.35) continue;
+
+                matched.push({ ...items[s.itemIdx], matchScore: s.score, orderPart: s.part });
+                usedItems.add(s.itemIdx);
+                usedParts.add(s.part);
+            }
+
+            return matched;
+        }
+
+        // ==================== SMART CALCULATE (fuzzy-matching) ====================
+        window.smartCalculate = function() {
+            const count = currentOrders.length;
+            if (count === 0) { showToast('❌ ما في طلبات للتقسيم'); return; }
+            if (receiptItems.length === 0) { showToast('❌ أضف أصناف الفاتورة أولاً'); return; }
+
+            const extraRaw = parseFloat(document.getElementById('extraFees').value) || 0;
+            const extraPerPerson = count > 0 ? Math.ceil(extraRaw / count * 100) / 100 : 0;
+
+            // Separate shared items (delivery, tax) from food items
+            const sharedItems = [];
+            const foodItems = [];
+            receiptItems.forEach((item, idx) => {
+                if (!item.name.trim()) return; // skip empty rows
+                const tagged = { ...item, originalIdx: idx };
+                if (isSharedItem(item)) {
+                    sharedItems.push(tagged);
+                } else {
+                    foodItems.push(tagged);
+                }
+            });
+
+            const sharedTotal = sharedItems.reduce((s, i) => s + (i.price * i.qty), 0);
+            const sharedPerPerson = count > 0 ? Math.ceil(sharedTotal / count * 100) / 100 : 0;
+
+            // Fuzzy match each person's order text against food items
+            const results = [];
+            const globalUsed = new Set();
+
+            for (const order of currentOrders) {
+                const remainingItems = foodItems.filter(fi => !globalUsed.has(fi.originalIdx));
+                const matched = matchOrderToItems(order.order_text, remainingItems);
+
+                for (const m of matched) {
+                    if (m.originalIdx !== undefined) globalUsed.add(m.originalIdx);
+                }
+
+                const itemsCost = matched.reduce((s, m) => s + (m.price * m.qty), 0);
+                results.push({ order, matched, itemsCost, total: itemsCost + extraPerPerson + sharedPerPerson });
+            }
+
+            // Unmatched FOOD items — show as warning, do NOT split
+            const unmatchedItems = foodItems.filter(item => !globalUsed.has(item.originalIdx));
+
+            // Tag shared costs for display
+            for (const r of results) {
+                r.sharedShare = sharedPerPerson;
+            }
+
+            // Render results table
+            const grandTotal = results.reduce((s, r) => s + r.total, 0);
+            const tbody = document.getElementById('splitTableBody');
+            tbody.innerHTML = results.map((r, i) => {
+                const matchedNames = r.matched.length > 0
+                    ? r.matched.map(m => {
+                        const conf = m.matchScore >= 0.7 ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700';
+                        return `<span class="inline-block ${conf} rounded px-1.5 py-0.5 text-xs mr-1 mb-1">${escapeHtml(m.name)} (${(m.price * m.qty).toFixed(2)})</span>`;
+                    }).join('')
+                    : '<span class="text-orange-400 text-xs">⚠️ لم يتطابق</span>';
+
+                const breakdown = [];
+                if (r.itemsCost > 0) breakdown.push(`أصناف: ${r.itemsCost.toFixed(2)}`);
+                if (r.sharedShare > 0) breakdown.push(`توصيل/ضريبة: ${r.sharedShare.toFixed(2)}`);
+                if (extraPerPerson > 0) breakdown.push(`رسوم: ${extraPerPerson.toFixed(2)}`);
+
+                return `
+                <tr class="border-b border-green-100">
+                    <td class="py-2 text-green-600">${i + 1}</td>
+                    <td class="py-2 font-medium text-green-800">${escapeHtml(r.order.name)}</td>
+                    <td class="py-2 text-green-600 text-sm">${escapeHtml(r.order.order_text)}</td>
+                    <td class="py-2">${matchedNames}</td>
+                    <td class="py-2 text-left font-bold text-green-800">
+                        ${r.total.toFixed(2)} ر.س
+                        ${breakdown.length > 1 ? `<br><span class="text-xs font-normal text-green-500">(${breakdown.join(' + ')})</span>` : ''}
+                    </td>
+                </tr>`;
+            }).join('');
+
+            // Show unmatched items warning
+            if (unmatchedItems.length > 0) {
+                const unmatchedHtml = unmatchedItems.map(item =>
+                    `<span class="inline-block bg-red-100 text-red-700 rounded px-2 py-0.5 text-xs mr-1 mb-1">${escapeHtml(item.name)} (${(item.price * item.qty).toFixed(2)} ر.س)</span>`
+                ).join('');
+                tbody.innerHTML += `
+                <tr class="border-t border-red-200 bg-red-50/50">
+                    <td colspan="5" class="py-3 text-center">
+                        <p class="text-red-600 text-sm font-bold mb-1">⚠️ أصناف ما تطابقت مع أحد:</p>
+                        <div>${unmatchedHtml}</div>
+                        <p class="text-red-400 text-xs mt-1">تأكد إن اسم الطلب قريب من اسم الصنف</p>
+                    </td>
+                </tr>`;
+            }
+
+            document.getElementById('splitExtra').textContent = extraRaw > 0 ? `${extraRaw.toFixed(2)} ر.س` : '—';
+            document.getElementById('splitTotal').textContent = `${grandTotal.toFixed(2)} ر.س`;
+
+            const sharedNote = sharedItems.length > 0
+                ? ` | ${sharedItems.map(i => i.name).join('، ')} مقسمة على الكل (${sharedTotal.toFixed(2)} ر.س)`
+                : '';
+            const unmatchedNote = unmatchedItems.length > 0
+                ? ` | ⚠️ ${unmatchedItems.length} أصناف ما تطابقت`
+                : '';
+            document.getElementById('splitSummary').textContent =
+                `(${receiptItems.length} أصناف في الفاتورة${sharedNote}${unmatchedNote})`;
+
+            document.getElementById('splitResults').classList.remove('hidden');
+
+            // Save total + individual amounts to DB
+            if (supabase) {
+                try {
+                    supabase.from('invoices').upsert({
+                        session_date: today,
+                        total_amount: grandTotal,
+                    }, { onConflict: 'session_date' });
+
+                    // Save each person's amount
+                    const updates = results.map(r =>
+                        supabase.from('orders')
+                            .update({ amount: parseFloat(r.total.toFixed(2)) })
+                            .eq('id', r.order.id)
+                    );
+                    Promise.all(updates).then(() => loadOrders()).catch(() => {});
+                } catch { /* silent */ }
+            }
+        };
+
+        // ==================== PREVIOUS SESSIONS ====================
+        window.showPreviousSessions = async function() {
+            document.getElementById('prevSessionsModal').classList.remove('hidden');
+            if (!supabase) {
+                document.getElementById('prevSessionsList').innerHTML = '<p class="text-center text-gray-400">غير متصل</p>';
+                return;
+            }
+
+            try {
+                const { data } = await supabase
+                    .from('orders')
+                    .select('session_date')
+                    .neq('session_date', today)
+                    .order('session_date', { ascending: false });
+
+                // Unique dates
+                const dates = [...new Set((data || []).map(o => o.session_date))];
+
+                if (dates.length === 0) {
+                    document.getElementById('prevSessionsList').innerHTML = '<p class="text-center text-breakfast-400 py-4">ما في جلسات سابقة</p>';
+                    return;
+                }
+
+                document.getElementById('prevSessionsList').innerHTML = dates.map(d => `
+                    <button onclick="loadSession('${d}')"
+                        class="w-full text-right bg-breakfast-50 hover:bg-breakfast-100 border border-breakfast-200 rounded-xl p-3 transition">
+                        <span class="font-bold text-breakfast-700">${new Date(d + 'T00:00:00').toLocaleDateString('ar-SA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                    </button>
+                `).join('');
+            } catch (e) {
+                document.getElementById('prevSessionsList').innerHTML = '<p class="text-center text-red-400">خطأ في التحميل</p>';
+            }
+        };
+
+        window.loadSession = async function(date) {
+            closePrevSessions();
+            if (!supabase) return;
+            try {
+                const { data } = await supabase
+                    .from('orders')
+                    .select('*')
+                    .eq('session_date', date)
+                    .order('created_at', { ascending: true });
+
+                currentOrders = data || [];
+                renderOrders();
+                document.getElementById('todayDate').textContent =
+                    new Date(date + 'T00:00:00').toLocaleDateString('ar-SA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + ' (جلسة سابقة)';
+                showToast('📅 عرض جلسة ' + date);
+            } catch { showToast('❌ خطأ'); }
+        };
+
+        window.closePrevSessions = function(e) {
+            if (e && e.target !== e.currentTarget) return;
+            document.getElementById('prevSessionsModal').classList.add('hidden');
+        };
+
+        // ==================== DRAG & DROP ====================
+        function initDragDrop() {
+            const dz = document.getElementById('dropZone');
+            if (!dz) return; // dropZone may be inside collapsed <details>
+            ['dragenter', 'dragover'].forEach(ev => {
+                dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('border-breakfast-500', 'bg-breakfast-50'); });
+            });
+            ['dragleave', 'drop'].forEach(ev => {
+                dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('border-breakfast-500', 'bg-breakfast-50'); });
+            });
+            dz.addEventListener('drop', (e) => {
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    document.getElementById('invoiceFile').files = dt.files;
+                    handleInvoiceUpload({ target: { files: [file] } });
+                }
+            });
+        }
+
+        // ==================== HELPERS ====================
+        function loadSavedName() {
+            const name = localStorage.getItem('breakfast_name');
+            if (name) document.getElementById('nameInput').value = name;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.querySelector('div').textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+    })();
+
+    // ==================== CONFIRM DELETE ====================
+    function confirmDelete(id, name) {
+        if (confirm('تمسح طلب "' + name + '"؟')) {
+            window.deleteOrder(id);
+        }
+    }
+
+    // ==================== DARK MODE ====================
+    function toggleDarkMode() {
+        var isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('breakfast_dark', isDark ? '1' : '0');
+        document.getElementById('darkBtn').textContent = isDark ? '☀️' : '🌙';
+    }
+    (function() {
+        if (localStorage.getItem('breakfast_dark') === '1') {
+            document.documentElement.classList.add('dark');
+            var btn = document.getElementById('darkBtn');
+            if (btn) btn.textContent = '☀️';
+        }
+    })();
+
+    // ==================== INVOICE TABS ====================
+    function switchTab(tab) {
+        var isOcr = tab === 'ocr';
+        var textPanel = document.getElementById('ocrTabPanel');
+        var textArea = document.querySelector('#receiptTextInput').closest('div');
+        if (textPanel) textPanel.classList.toggle('hidden', !isOcr);
+        var textBtn = document.getElementById('tabTextBtn');
+        var ocrBtn = document.getElementById('tabOcrBtn');
+        if (textBtn) { textBtn.className = 'flex-1 py-2 px-3 rounded-lg text-sm font-bold transition-all ' + (!isOcr ? 'tab-btn-on' : 'tab-btn-off'); }
+        if (ocrBtn)  { ocrBtn.className  = 'flex-1 py-2 px-3 rounded-lg text-sm font-bold transition-all ' + (isOcr  ? 'tab-btn-on' : 'tab-btn-off'); }
+    }
+    window._tesseractLoaded = false;
+
+    // ==================== SMART READ INVOICE ====================
+
+    window.smartReadInvoice = async function() {
+        var hasText = document.getElementById('receiptTextInput').value.trim().length > 5;
+        var hasImage = !!window._invoiceImageBase64;
+
+        if (!hasText && !hasImage) {
+            showToast('❌ الصق نص أو ارفع صورة الفاتورة أولاً');
+            return;
+        }
+
+        var statusEl = document.getElementById('ocrStatus');
+        var statusText = document.getElementById('ocrStatusText');
+        var progressEl = document.getElementById('ocrProgress');
+        var btn = document.getElementById('readInvoiceBtn');
+        statusEl.classList.remove('hidden');
+        btn.disabled = true;
+        progressEl.textContent = '';
+
+        var claudeKey = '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';
+        var cleanedText = null;
+
+        try {
+            // Build Claude content array based on what's available
+            var userContent = [];
+
+            if (hasImage) {
+                statusText.textContent = hasText ? 'بيقرأ الصورة والنص معاً...' : 'بيقرأ الصورة...';
+                userContent.push({
+                    type: 'image',
+                    source: { type: 'base64', media_type: window._invoiceImageMime, data: window._invoiceImageBase64 }
+                });
+            }
+
+            var prompt = '';
+            if (hasImage && hasText) {
+                prompt = 'عندك صورة فاتورة مطعم ونص مصاحب لها. استخدم الاتنين مع بعض للحصول على أدق نتيجة.\n\n';
+                prompt += 'النص المرفق:\n' + document.getElementById('receiptTextInput').value.trim() + '\n\n';
+            } else if (hasText) {
+                statusText.textContent = 'بيحلل النص...';
+                prompt = 'النص التالي من فاتورة مطعم:\n\n' + document.getElementById('receiptTextInput').value.trim() + '\n\n';
+            } else {
+                prompt = 'الصورة هي فاتورة مطعم.\n\n';
+            }
+
+            prompt += 'استخرج كل الأصناف والأسعار بدقة.\n\nاكتب كل سطر بالشكل:\nاسم الصنف\tالكمية\tالسعر\n\nقواعد:\n- لو الكمية أكثر من 1 اكتبها صح\n- رسوم التوصيل والضريبة اكتبها كصنف عادي\n- الإجمالي في سطر: الإجمالي\t1\tالرقم\n- لا تكتب أي شرح — فقط الجدول';
+
+            userContent.push({ type: 'text', text: prompt });
+
+            var resp = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': claudeKey,
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-dangerous-direct-browser-access': 'true'
+                },
+                body: JSON.stringify({
+                    model: 'claude-haiku-4-5-20251001',
+                    max_tokens: 1000,
+                    messages: [{ role: 'user', content: userContent }]
+                })
+            });
+
+            statusEl.classList.add('hidden');
+            btn.disabled = false;
+
+            if (!resp.ok) {
+                var errData = await resp.json().catch(function() { return {}; });
+                var msg = (errData.error && errData.error.message) || ('خطأ ' + resp.status);
+                if (resp.status === 401) msg = 'API Key غلط أو منتهي';
+                else if (resp.status === 429) msg = 'تجاوزت الحد — استنى دقيقة';
+                else if (resp.status === 402) msg = 'الرصيد خلص — اشحن على console.anthropic.com';
+
+                // Fallback to local parser if we have text
+                if (hasText) {
+                    showToast('⚠️ Claude غير متاح — جاري القراءة المحلية');
+                    _applyParsedItems(window._parseReceiptText(document.getElementById('receiptTextInput').value.trim()));
+                } else {
+                    showToast('❌ ' + msg);
+                }
+                return;
+            }
+
+            var data = await resp.json();
+            cleanedText = data.content.map(function(c) { return c.text || ''; }).join('');
+
+            if (!cleanedText || cleanedText.trim().length < 3) {
+                showToast('❌ ما قدر يقرأ — تأكد من وضوح الصورة أو النص');
+                return;
+            }
+
+            // Update textarea with cleaned text
+            document.getElementById('receiptTextInput').value = cleanedText;
+
+            // Parse and apply
+            var parseResult = window._parseReceiptText(cleanedText);
+
+            // If Claude result is poor, try local parser on original text too and pick better
+            if (parseResult.items.length === 0 && hasText) {
+                var localResult = window._parseReceiptText(document.getElementById('receiptTextInput').value);
+                if (localResult.items.length > 0) parseResult = localResult;
+            }
+
+            if (parseResult.items.length === 0) {
+                showToast('⚠️ ما لقى أصناف — راجع النص يدوياً');
+                return;
+            }
+
+            _applyParsedItems(parseResult);
+
+            // Show source badge
+            var badge = document.getElementById('invoiceSourceBadge');
+            badge.textContent = hasImage && hasText ? '📷+📋 صورة ونص' : hasImage ? '📷 صورة' : '📋 نص';
+            badge.classList.remove('hidden');
+
+        } catch(err) {
+            statusEl.classList.add('hidden');
+            btn.disabled = false;
+            // Fallback to local parser
+            if (hasText) {
+                showToast('⚠️ خطأ في الاتصال — جاري القراءة المحلية');
+                _applyParsedItems(window._parseReceiptText(document.getElementById('receiptTextInput').value.trim()));
+            } else {
+                showToast('❌ خطأ: ' + err.message);
+            }
+            console.error(err);
+        }
+    };
+
+    function _applyParsedItems(parseResult) {
+        if (!parseResult || parseResult.items.length === 0) {
+            showToast('⚠️ ما لقى أصناف — أضفها يدوياً');
+            return;
+        }
+        var mapped = parseResult.items.map(function(item) {
+            return Object.assign({}, item, { isShared: window._isSharedItem(item) });
+        });
+        window._setReceiptItems(mapped);
+        window._setOcrTotalDisplay(parseResult.total);
+        window._renderReceiptItems();
+        var foodCount = mapped.filter(function(i) { return !i.isShared; }).length;
+        var sharedCount = mapped.filter(function(i) { return i.isShared; }).length;
+        showToast('✅ ' + foodCount + ' صنف' + (sharedCount > 0 ? ' + ' + sharedCount + ' مشترك' : '') + ' — اضغط حساب ذكي');
+    }
+
+    // Keep old runOCR as no-op since replaced by smartReadInvoice
+    async function runOCR(file) { await window.smartReadInvoice(); }
+
+    // ==================== CONFIRM DELETE ====================
+        var statusEl = document.getElementById('ocrStatus');
+        var statusText = document.getElementById('ocrStatusText');
+        var progressEl = document.getElementById('ocrProgress');
+        statusEl.classList.remove('hidden');
+        statusText.textContent = 'جاري قراءة الفاتورة...';
+        progressEl.textContent = '';
+
+        try {
+            // Convert image to base64
+            var base64 = await new Promise(function(resolve, reject) {
+                var reader = new FileReader();
+                reader.onload = function(ev) { resolve(ev.target.result.split(',')[1]); };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+
+            var mimeType = file.type || 'image/jpeg';
+            var claudeKey = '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';
+
+            statusText.textContent = 'Claude بيقرأ الفاتورة...';
+
+            var resp = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': claudeKey,
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-dangerous-direct-browser-access': 'true'
+                },
+                body: JSON.stringify({
+                    model: 'claude-haiku-4-5-20251001',
+                    max_tokens: 1000,
+                    messages: [{
+                        role: 'user',
+                        content: [
+                            {
+                                type: 'image',
+                                source: { type: 'base64', media_type: mimeType, data: base64 }
+                            },
+                            {
+                                type: 'text',
+                                text: 'هذه صورة فاتورة مطعم. استخرج كل الأصناف والأسعار بالضبط.\n\nاكتب كل صنف في سطر منفصل بالشكل التالي:\nاسم الصنف\tالكمية\tالسعر\n\nقواعد:\n- لو الكمية أكثر من 1 اكتبها\n- رسوم التوصيل والضريبة اكتبها كصنف\n- الإجمالي اكتبه في سطر: الإجمالي\t\tالرقم\n- لا تكتب أي شرح أو نص إضافي، فقط الجدول'
+                            }
+                        ]
+                    }]
+                })
+            });
+
+            statusEl.classList.add('hidden');
+
+            if (!resp.ok) {
+                var err = await resp.json().catch(function() { return {}; });
+                var msg = (err.error && err.error.message) || ('خطأ ' + resp.status);
+                if (resp.status === 401) msg = 'API Key غلط أو منتهي';
+                else if (resp.status === 429) msg = 'تجاوزت الحد — استنى دقيقة';
+                else if (resp.status === 402) msg = 'الرصيد خلص — اشحن حسابك على console.anthropic.com';
+                showToast('❌ ' + msg);
+                return;
+            }
+
+            var data = await resp.json();
+            var cleanedText = data.content.map(function(c) { return c.text || ''; }).join('');
+
+            if (!cleanedText || cleanedText.trim().length < 3) {
+                showToast('❌ ما قدر يقرأ الفاتورة — تأكد إن الصورة واضحة');
+                return;
+            }
+
+            // Put text in textarea
+            document.getElementById('receiptTextInput').value = cleanedText;
+
+            // Parse directly into receiptItems without waiting for tab switch
+            var parseResult = window._parseReceiptText(cleanedText);
+
+            if (parseResult.items.length === 0) {
+                switchTab('text');
+                showToast('⚠️ رُفعت الصورة — راجع النص وحدد الأصناف يدوياً');
+                return;
+            }
+
+            // Populate receiptItems via global bridge
+            var mapped = parseResult.items.map(function(item) {
+                return Object.assign({}, item, { isShared: window._isSharedItem(item) });
+            });
+            window._setReceiptItems(mapped);
+            window._setOcrTotalDisplay(parseResult.total);
+            window._renderReceiptItems();
+
+            switchTab('text');
+
+            var foodCount = mapped.filter(function(i) { return !i.isShared; }).length;
+            var sharedCount = mapped.filter(function(i) { return i.isShared; }).length;
+            showToast('✅ تم قراءة ' + foodCount + ' صنف' + (sharedCount > 0 ? ' + ' + sharedCount + ' مشترك' : '') + ' — اضغط حساب ذكي');
+
+        } catch(err) {
+            statusEl.classList.add('hidden');
+            showToast('❌ خطأ: ' + err.message);
+            console.error('OCR error:', err);
+        }
+    }
+
+    // ==================== WHATSAPP + COPY ====================
+    function shareResultsWhatsApp() {
+        var tbody = document.getElementById('splitTableBody');
+        if (!tbody || !tbody.children.length) return;
+        var d = new Date().toLocaleDateString('ar-SA', { weekday:'long', month:'long', day:'numeric' });
+        var text = 'فطار الفريق - ' + d + '\n' + '─'.repeat(20) + '\n';
+        var rows = tbody.querySelectorAll('tr');
+        for (var i = 0; i < rows.length; i++) {
+            var cells = rows[i].querySelectorAll('td');
+            if (cells.length >= 5) {
+                var name = cells[1].textContent.trim();
+                var order = cells[2].textContent.trim();
+                var amt = cells[4].textContent.trim().split('\n')[0].trim();
+                if (name) text += (i+1) + '. ' + name + ': ' + order + ' \u2190 ' + amt + '\n';
+            }
+        }
+        var total = document.getElementById('splitTotal');
+        if (total) text += '─'.repeat(20) + '\nالإجمالي: ' + total.textContent.trim();
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    }
+
+    function copyResultsText() {
+        var tbody = document.getElementById('splitTableBody');
+        if (!tbody) return;
+        var d = new Date().toLocaleDateString('ar-SA', { weekday:'long', month:'long', day:'numeric' });
+        var text = 'فطار الفريق - ' + d + '\n' + '─'.repeat(20) + '\n';
+        var rows = tbody.querySelectorAll('tr');
+        for (var i = 0; i < rows.length; i++) {
+            var cells = rows[i].querySelectorAll('td');
+            if (cells.length >= 5) {
+                var name = cells[1].textContent.trim();
+                var order = cells[2].textContent.trim();
+                var amt = cells[4].textContent.trim().split('\n')[0].trim();
+                if (name) text += name + ': ' + order + ' \u2190 ' + amt + '\n';
+            }
+        }
+        var total = document.getElementById('splitTotal');
+        if (total) text += '─'.repeat(20) + '\nالإجمالي: ' + total.textContent.trim();
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(function() {
+                var toast = document.getElementById('toast');
+                toast.querySelector('div').textContent = 'تم النسخ ✅';
+                toast.classList.remove('hidden');
+                setTimeout(function() { toast.classList.add('hidden'); }, 3000);
+            });
+        }
+    }
+
+    // ==================== PWA ====================
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        // Show install banner if not dismissed before
+        if (!localStorage.getItem('breakfast_install_dismissed')) {
+            document.getElementById('installBanner').classList.remove('hidden');
+        }
+    });
+
+    function installPWA() {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((result) => {
+            if (result.outcome === 'accepted') {
+                document.getElementById('installBanner').classList.add('hidden');
+            }
+            deferredPrompt = null;
+        });
+    }
+
+    function dismissInstall() {
+        document.getElementById('installBanner').classList.add('hidden');
+        localStorage.setItem('breakfast_install_dismissed', '1');
+    }
+    </script>
+</body>
+</html>
